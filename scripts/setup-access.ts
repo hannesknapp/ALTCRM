@@ -1,22 +1,24 @@
 /**
  * Sets up Cloudflare Access for playbrief HQ. Safe to run again: it finds what exists and updates it.
+ * The live setup was made by hand in the dashboard with the same names and values (docs/decisions.md),
+ * so this is only needed to rebuild it, for example in another account.
  *
- *   npm run setup:access                  (asks for the token and your email, shows the plan, asks to continue)
+ *   npm run setup:access                  (asks for the token, shows the plan, asks to continue)
  *   npm run setup:access -- --dry-run      (shows the plan, changes nothing)
- *   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=a@x.com,b@x.com npm run setup:access -- --yes   (no questions)
+ *   CLOUDFLARE_API_TOKEN=... npm run setup:access -- --yes   (no questions)
  *
  * What it does:
  *   1. Makes sure the One-time PIN login method exists.
- *   2. Creates or updates the reusable "playbrief HQ members" allow policy (emails of the members).
+ *   2. Creates or updates the reusable "playbrief HQ: sign in" allow policy: emails ending in
+ *      @play-brief.com (ALLOWED_DOMAIN). HQ itself then lets in only invited members.
  *   3. Creates or updates the Access app for the whole domain (login required).
  *   4. Creates or updates a second app that bypasses Access for /mcp, /oauth and /.well-known,
  *      so claude.ai can reach the MCP server. Those paths are protected by OAuth in the Worker.
  *      /authorize stays behind Access: that is where a member signs in before approving Claude.
- *   5. Prints ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_POLICY_ID for wrangler.jsonc.
+ *   5. Prints ACCESS_TEAM_DOMAIN and ACCESS_AUD for wrangler.jsonc.
  *
  * Token permissions: Account > Access: Apps and Policies > Edit, Access: Organizations, Identity
- * Providers, and Groups > Edit. The same token (or a narrower one with Apps and Policies > Edit)
- * goes into the CF_API_TOKEN Wrangler secret so Settings > Members can keep the policy in sync.
+ * Providers, and Groups > Edit.
  */
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
@@ -32,18 +34,13 @@ const ask = async (q: string) => (rl ? (await rl.question(q)).trim() : "");
 
 let TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? "";
 if (!TOKEN) TOKEN = await ask("Cloudflare API token with Access edit rights: ");
-let emailList = process.env.MEMBER_EMAILS ?? "";
-if (!emailList) emailList = await ask("Your login email (more people can be invited later in HQ): ");
-const EMAILS = emailList
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+const ALLOWED_DOMAIN = (process.env.ALLOWED_DOMAIN ?? "play-brief.com").replace(/^@/, "").toLowerCase();
 
 const APP_NAME = "playbrief HQ";
 const BYPASS_APP_NAME = "playbrief HQ: Claude connector";
-const POLICY_NAME = "playbrief HQ members";
+const POLICY_NAME = "playbrief HQ: sign in";
 const BYPASS_POLICY_NAME = "playbrief HQ: public OAuth endpoints";
-const BYPASS_PATHS = ["/mcp", "/oauth", "/.well-known"];
+const BYPASS_PATHS = ["/mcp", "/mcp/*", "/oauth/*", "/.well-known/*"];
 
 function readAccountId(): string | undefined {
   try {
@@ -61,14 +58,12 @@ function fail(msg: string): never {
 
 if (!TOKEN) fail("A Cloudflare API token is needed (see the comment at the top of this file for the permissions).");
 if (!ACCOUNT) fail("Set CF_ACCOUNT_ID or put the account id in wrangler.jsonc.");
-if (!EMAILS.length) fail("At least one email is needed: yours.");
-
-if (EMAILS.some((e) => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e))) fail(`Not an email: ${EMAILS.join(", ")}`);
+if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(ALLOWED_DOMAIN)) fail(`Not a domain: ${ALLOWED_DOMAIN}`);
 
 console.log(`
 This sets up Cloudflare Access for ${DOMAIN} in account ${ACCOUNT}:
   - One-time PIN login, if it is not on yet
-  - Policy "${POLICY_NAME}" allowing: ${EMAILS.join(", ")}
+  - Policy "${POLICY_NAME}" allowing emails ending in @${ALLOWED_DOMAIN}
   - Login required for ${DOMAIN}
   - No login for ${BYPASS_PATHS.map((p) => DOMAIN + p).join(", ")} (Claude uses OAuth there)
 `);
@@ -124,9 +119,9 @@ else {
 }
 
 // 2. Policies
-step(`Allow policy "${POLICY_NAME}" for ${EMAILS.join(", ")}`);
+step(`Allow policy "${POLICY_NAME}" for @${ALLOWED_DOMAIN}`);
 const policies = await cf<Policy[]>("GET", "/policies");
-const allowBody = { name: POLICY_NAME, decision: "allow", include: EMAILS.map((email) => ({ email: { email } })), exclude: [], require: [], session_duration: "720h" };
+const allowBody = { name: POLICY_NAME, decision: "allow", include: [{ email_domain: { domain: ALLOWED_DOMAIN } }], exclude: [], require: [] };
 let allow = policies.find((p) => p.name === POLICY_NAME);
 if (allow) {
   await cf("PUT", `/policies/${allow.id}`, allowBody);
@@ -167,7 +162,7 @@ const app = await upsertApp(APP_NAME, {
   type: "self_hosted",
   domain: DOMAIN,
   destinations: [{ type: "public", uri: DOMAIN }],
-  session_duration: "720h",
+  session_duration: "730h",
   allowed_idps: otp?.id ? [otp.id] : [],
   auto_redirect_to_identity: true,
   app_launcher_visible: true,
@@ -180,6 +175,7 @@ await upsertApp(BYPASS_APP_NAME, {
   type: "self_hosted",
   domain: `${DOMAIN}${BYPASS_PATHS[0]}`,
   destinations: BYPASS_PATHS.map((p) => ({ type: "public", uri: `${DOMAIN}${p}` })),
+  session_duration: "24h",
   app_launcher_visible: false,
   policies: [{ id: bypass?.id, precedence: 1 }],
 });
@@ -191,9 +187,4 @@ Done${DRY ? " (dry run, nothing changed)" : ""}. Put these into "vars" in wrangl
 
   "ACCESS_TEAM_DOMAIN": "${org?.auth_domain ?? "<team>.cloudflareaccess.com"}",
   "ACCESS_AUD": "${app?.aud ?? "<shown after a real run>"}",
-  "ACCESS_POLICY_ID": "${allow?.id ?? "<shown after a real run>"}",
-
-Then set the secret that lets Settings > Members keep the policy in sync:
-
-  npx wrangler secret put CF_API_TOKEN
 `);

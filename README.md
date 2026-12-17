@@ -78,12 +78,12 @@ Plain settings live in `wrangler.jsonc` under `vars`. Secrets are Wrangler secre
 | `MCP_RESOURCE` | var | `https://hq.play-brief.com/mcp` |
 | `TIMEZONE` | var | `Europe/Berlin`. Due dates, "today" and reminders use it |
 | `DEV_MODE` | var | `"false"` in production. `true` only in `.dev.vars` |
-| `ACCESS_TEAM_DOMAIN` | var | For example `playbrief.cloudflareaccess.com`. Printed by `npm run setup:access` |
-| `ACCESS_AUD` | var | Audience tag of the Access app. Printed by `npm run setup:access` |
-| `ACCESS_POLICY_ID` | var | The reusable members policy. Printed by `npm run setup:access` |
+| `ACCESS_TEAM_DOMAIN` | var | Zero Trust team domain, now `hannes-fb7.cloudflareaccess.com` |
+| `ACCESS_AUD` | var | Application Audience (AUD) tag of the "playbrief HQ" Access app |
+| `ACCESS_POLICY_ID` | var | Optional. Empty today. Only for the invite sync below |
 | `CF_ACCOUNT_ID` | var | Cloudflare account id |
 | `OWNER_EMAIL` | secret | Email that becomes the owner on the very first login, when there are no members yet |
-| `CF_API_TOKEN` | secret | Token with Access: Apps and Policies > Edit. Lets Settings > Members keep the Access policy in sync |
+| `CF_API_TOKEN` | secret | Optional, not set today. With it and `ACCESS_POLICY_ID`, invites and removals are copied into an Access policy (needed only if the policy lists single emails) |
 
 Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV` (KV for OAuth tokens), `WORKSPACE` (Durable Object), `AI` (Workers AI, used to read PDF and DOCX attachments).
 
@@ -102,25 +102,16 @@ Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV
    npx wrangler kv namespace create OAUTH_KV
    ```
 
-3. Turn on Cloudflare Zero Trust once in the dashboard (free plan is enough) and pick a team name.
-4. Create the Access apps and the members policy:
+3. Turn on Cloudflare Zero Trust once in the dashboard (free plan is enough) and pick a team name. (Done: the account already had it.)
+4. Create two Access applications in Zero Trust > Access controls > Applications (done, in the dashboard):
+   - **playbrief HQ**: self-hosted, destination `hq.play-brief.com`, session 1 month, with the reusable policy **playbrief HQ: sign in** (Allow, include "Emails ending in" `@play-brief.com`).
+   - **playbrief HQ: Claude connector**: self-hosted, destinations `hq.play-brief.com/mcp`, `/mcp/*`, `/oauth/*` and `/.well-known/*`, with the policy **playbrief HQ: public OAuth endpoints** (Bypass, include Everyone). Claude cannot pass Access; these paths are protected by OAuth in the Worker. `/authorize` stays behind Access.
 
-   ```bash
-   npm run setup:access
-   ```
-
-   It asks for the token and your email, shows what it will do and asks before changing anything.
-
-   The token needs Account > Access: Apps and Policies > Edit and Access: Organizations, Identity Providers, and Groups > Edit (create it under My Profile > API Tokens > Custom token). A `wrangler login` cannot manage Access. Your own email is enough here: everyone you invite later in Settings > Members is added to the policy automatically.
-
-   It protects the whole domain with Access and adds a bypass for `/mcp`, `/oauth` and `/.well-known`, which Claude needs (those paths are protected by OAuth in the Worker). Copy the printed `ACCESS_*` values into `wrangler.jsonc`.
-5. Set the secrets:
+   Put the team domain and the "playbrief HQ" app's AUD tag into `wrangler.jsonc`. `npm run setup:access` can build the same setup with an API token, for example in another account.
+5. Set the owner email (never commit it):
 
    ```bash
    npx wrangler secret put OWNER_EMAIL
-   ```
-   ```bash
-   npx wrangler secret put CF_API_TOKEN
    ```
 
 6. Create the tables and deploy. The custom domain `hq.play-brief.com` is attached by the `routes` entry in `wrangler.jsonc` (the `play-brief.com` zone must be in the same Cloudflare account):
@@ -132,7 +123,7 @@ Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV
    npm run deploy
    ```
 
-7. Open https://hq.play-brief.com, sign in with the `OWNER_EMAIL` address and invite the others in Settings > Members. Invites update the Access policy automatically.
+7. Open https://hq.play-brief.com, sign in with the `OWNER_EMAIL` address and invite the others in Settings > Members. Anyone with an @play-brief.com email can get past the Cloudflare login, and HQ then lets in only invited members. Someone outside play-brief.com also needs adding to the "playbrief HQ: sign in" policy in the dashboard.
 
 ## Deploying changes
 

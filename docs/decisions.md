@@ -51,6 +51,8 @@ Non-obvious choices, newest at the bottom of each section. When something in the
 ## Deploy
 
 - **First deploy without file storage.** R2 was not enabled in the Cloudflare account, which needs the owner to accept billing in the dashboard. The R2 binding is left out of `wrangler.jsonc` until then and uploads answer with a clear message. Local dev and tests still get a local bucket.
+- **Access lets in emails ending in @play-brief.com, and HQ decides who is a member.** The brief asked for invites to sync into an Access policy with an API token. Hannes chose not to manage a token, so the policy allows the whole play-brief.com domain and the Worker refuses anyone who is not an active member ("Not a member yet", and the MCP consent page refuses too). Strangers never get a one-time code and never take one of the 50 free Zero Trust seats. Inviting someone with an outside email means adding them to the policy in the dashboard. The sync code stays and switches on when `CF_API_TOKEN` and `ACCESS_POLICY_ID` are set; until then Settings hides "Sync now".
+- **The Access apps were made in the dashboard, not with `npm run setup:access`.** `wrangler login` cannot manage Access and the dashboard's own API refuses scripted writes, so the apps were clicked together with the same names and values the script uses. The script stays for rebuilding the setup.
 - **The app was deployed before Access was configured.** Without `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` the Worker rejects every API call (401), so nothing is exposed in between.
 
 - **No automatic deploy from CI.** CI checks typecheck, tests and build. Deploys and production migrations are run by hand (`npm run db:migrate:remote`, `npm run deploy`) after Hannes says go.
