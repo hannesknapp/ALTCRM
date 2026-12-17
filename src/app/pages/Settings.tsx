@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { toast } from "sonner";
-import { Bell, Check, Compass, Copy, RefreshCw, Sparkles, Terminal, User, UserMinus, Users } from "lucide-react";
+import { Bell, Check, Compass, Play, Copy, RefreshCw, Sparkles, Terminal, User, UserMinus, Users } from "lucide-react";
 import { MEMBER_COLORS, NOTIFICATION_LABELS, NOTIFICATION_TYPES, type Member, type NotificationType } from "@shared/types";
 import { api } from "@/lib/api";
 import { cn, ago } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { applyTheme, type Theme } from "@/lib/theme";
 import { useAudit, useMe, useMemberActions } from "@/lib/queries";
 import { PageHeader } from "@/components/AppShell";
 import { startTour } from "@/components/WelcomeTour";
+import { introEnabled, playIntro, setIntroEnabled } from "@/components/Intro";
 import { Avatar, Card, ClaudeMark, Pill, Segmented } from "@/components/ui/misc";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -164,9 +165,32 @@ function Profile({ member }: { member: Member }) {
               Take the tour
             </Button>
           </Row>
+          <IntroRow />
         </Card>
       </Section>
     </>
+  );
+}
+
+function IntroRow() {
+  const [on, setOn] = useState(introEnabled);
+  return (
+    <Row label="Intro animation" hint="Plays when you open HQ in a new tab. Click to skip it.">
+      <div className="flex items-center gap-3">
+        <Button size="sm" variant="ghost" onClick={playIntro}>
+          <Play />
+          Play
+        </Button>
+        <Switch
+          checked={on}
+          onChange={(v) => {
+            setIntroEnabled(v);
+            setOn(v);
+          }}
+          label="Play the intro when HQ opens"
+        />
+      </div>
+    </Row>
   );
 }
 

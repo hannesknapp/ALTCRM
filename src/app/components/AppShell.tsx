@@ -28,7 +28,7 @@ import { useLive } from "@/lib/live";
 import { useGlobalHotkeys } from "@/lib/hotkeys";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { useDeals, useMe, useMemberActions, useNotificationActions, useNotifications, useTasks } from "@/lib/queries";
-import { Logo, Wordmark } from "./Logo";
+import { Mark, Wordmark } from "./Logo";
 import { Avatar, Kbd } from "./ui/misc";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Popover, PopoverContent, PopoverTrigger, Tip } from "./ui/overlay";
 import { CommandPalette } from "./CommandPalette";
@@ -88,8 +88,8 @@ function Sidebar() {
   return (
     <aside className="hidden w-[232px] shrink-0 flex-col border-r border-line bg-sidebar md:flex">
       <div className="flex h-14 items-center gap-2 px-4">
-        <Logo size={24} />
-        <Wordmark />
+        <Mark size={17} className="text-fg" />
+        <Wordmark className="ml-0.5" />
         <div className="ml-auto">
           <NotificationBell />
         </div>
@@ -322,8 +322,8 @@ export function NotificationBell({ align = "start" }: { align?: "start" | "end" 
 function MobileTopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-sidebar/90 px-3 backdrop-blur md:hidden">
-      <Logo size={22} />
-      <Wordmark />
+      <Mark size={16} className="text-fg" />
+      <Wordmark className="ml-0.5" />
       <div className="ml-auto flex items-center gap-1">
         <button aria-label="Search" onClick={() => ui.set({ palette: true })} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover">
           <Search className="size-4" />

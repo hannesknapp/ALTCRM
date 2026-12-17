@@ -76,6 +76,51 @@ test("changes show up live in another browser within 2 seconds", async ({ browse
   await b.close();
 });
 
+test("intro plays when HQ opens, a key skips it, and the tour waits for it", async ({ page, baseURL }) => {
+  const errors = collectErrors(page);
+  // The intro stays off in automated browsers; pretend to be a person for this test.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+  const intro = page.getByTestId("intro");
+
+  await signIn(page, RAPHAEL);
+  await expect(intro).toBeVisible();
+  await page.keyboard.press("k"); // skips, and does not reach the app underneath
+  await expect(intro).toBeHidden({ timeout: 1500 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Once per tab: a reload does not replay it.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Raphael");
+  await expect(intro).toHaveCount(0);
+
+  // A new member's first open: intro first, then the welcome tour.
+  const reset = await page.request.patch("/api/me", { data: { prefs: { tourDone: false } }, headers: { Origin: baseURL! } });
+  expect(reset.ok()).toBeTruthy();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  const tour = page.getByRole("region", { name: "Welcome tour" });
+  await expect(intro).toBeVisible();
+  await expect(tour).toHaveCount(0);
+  await expect(intro).toBeHidden({ timeout: 8000 });
+  await expect(tour).toContainText("Welcome to HQ, Raphael");
+  await tour.getByRole("button", { name: "Skip tour" }).click();
+
+  // Settings can replay it and turn it off.
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(intro).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(intro).toBeHidden({ timeout: 1500 });
+  const toggle = page.getByRole("switch", { name: "Play the intro when HQ opens" });
+  await toggle.click();
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(intro).toHaveCount(0);
+  await toggle.click();
+  expect(errors).toEqual([]);
+});
+
 test("first visit shows the welcome tour once", async ({ page, baseURL }) => {
   const errors = collectErrors(page);
   await signIn(page, RAPHAEL, "/settings");

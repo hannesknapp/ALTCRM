@@ -12,6 +12,7 @@ import { TooltipProvider } from "./components/ui/overlay";
 import { Spinner } from "./components/ui/misc";
 import { Logo } from "./components/Logo";
 import { AppShell } from "./components/AppShell";
+import { Intro } from "./components/Intro";
 import HomePage from "./pages/Home";
 import TasksPage from "./pages/Tasks";
 import PipelinePage from "./pages/Pipeline";
@@ -100,6 +101,7 @@ rootEl.__root.render(
             </Routes>
           </Gate>
         </BrowserRouter>
+        <Intro />
         <Toaster
           position="bottom-right"
           toastOptions={{

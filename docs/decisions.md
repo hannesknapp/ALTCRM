@@ -48,6 +48,8 @@ Non-obvious choices, newest at the bottom of each section. When something in the
 - **Content calendar puts the Unscheduled list below the calendar under 1280px** so the week always fits.
 - **Copy uses `|` as separator and no em dashes**, as the brief asks.
 - **Welcome tour is a card in the corner, not spotlights.** On a member's first visit a seven-step card walks through Home, Tasks, Pipeline, Clients, AI activity and search while the app moves to each real page behind it. Spotlight tours break when layouts change and cover what they explain. Finishing or skipping sets `prefs.tourDone`; it can be replayed from the profile menu or Settings > Profile. Dev seed members start with the tour done so sample screens and tests stay uncovered.
+- **The intro is code, not a video file.** Hannes asked for an intro video before entering HQ. It is built with the same animation library as the app: the "pb." mark draws itself, fills, the dot drops in, "playbrief. HQ" slides out, and the dot opens into the app. A video would be several MB to download before HQ shows, blurry on large screens, and unable to reveal the live app behind it. It plays once per browser tab (about 3.5 seconds), any click or key skips it, and it stays off for reduced motion and automated browsers. Members can replay it or turn it off in Settings > Profile; the off switch is stored per browser, since it is a device preference. The welcome tour waits until it is done.
+- **The logo is traced from play-brief.com.** The mark in `Logo.tsx` was traced from the site's `icon.png` into one SVG path plus a separate dot, so it stays sharp at any size and the dot can animate on its own. The sidebar shows the bare mark next to the wordmark; the dark tile version is the favicon.
 
 ## Deploy
 

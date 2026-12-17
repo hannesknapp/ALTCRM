@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { TaskCreate } from "@shared/schemas";
+import { shouldPlayIntro } from "@/components/introGate";
 
 /** Tiny global UI state: which overlays are open. */
 interface UiState {
@@ -9,9 +10,11 @@ interface UiState {
   tour: boolean;
   /** Page the current tour step is about, highlighted in the sidebar. */
   tourRoute: string | null;
+  /** The intro animation is playing over the app. */
+  intro: boolean;
 }
 
-let state: UiState = { quickAdd: { open: false }, palette: false, tour: false, tourRoute: null };
+let state: UiState = { quickAdd: { open: false }, palette: false, tour: false, tourRoute: null, intro: shouldPlayIntro() };
 const listeners = new Set<() => void>();
 
 export const ui = {

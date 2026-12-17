@@ -145,7 +145,8 @@ export function WelcomeTour() {
   const last = index === STEPS.length - 1;
 
   // First visit: open once, a moment after the app has drawn.
-  const ready = !!me;
+  const intro = useUi((s) => s.intro);
+  const ready = !!me && !intro;
   const done = me?.member.prefs.tourDone;
   useEffect(() => {
     if (!ready || done || autoOpened) return;
