@@ -1,8 +1,9 @@
 /**
  * Sets up Cloudflare Access for playbrief HQ. Safe to run again: it finds what exists and updates it.
  *
- *   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=hannes@play-brief.com,zaid@play-brief.com npm run setup:access
+ *   npm run setup:access                  (asks for the token and your email, shows the plan, asks to continue)
  *   npm run setup:access -- --dry-run      (shows the plan, changes nothing)
+ *   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=a@x.com,b@x.com npm run setup:access -- --yes   (no questions)
  *
  * What it does:
  *   1. Makes sure the One-time PIN login method exists.
@@ -18,12 +19,22 @@
  * goes into the CF_API_TOKEN Wrangler secret so Settings > Members can keep the policy in sync.
  */
 import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 
 const DRY = process.argv.includes("--dry-run");
-const TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN;
+const YES = process.argv.includes("--yes");
 const DOMAIN = process.env.HQ_DOMAIN ?? "hq.play-brief.com";
 const ACCOUNT = process.env.CF_ACCOUNT_ID ?? readAccountId();
-const EMAILS = (process.env.MEMBER_EMAILS ?? "")
+
+// Ask for what is missing when run by hand, so nobody has to edit a command line.
+const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+const ask = async (q: string) => (rl ? (await rl.question(q)).trim() : "");
+
+let TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? "";
+if (!TOKEN) TOKEN = await ask("Cloudflare API token with Access edit rights: ");
+let emailList = process.env.MEMBER_EMAILS ?? "";
+if (!emailList) emailList = await ask("Your login email (more people can be invited later in HQ): ");
+const EMAILS = emailList
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
@@ -48,9 +59,24 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
-if (!TOKEN) fail("Set CLOUDFLARE_API_TOKEN (see the comment at the top of this file for the permissions).");
+if (!TOKEN) fail("A Cloudflare API token is needed (see the comment at the top of this file for the permissions).");
 if (!ACCOUNT) fail("Set CF_ACCOUNT_ID or put the account id in wrangler.jsonc.");
-if (!EMAILS.length) fail("Set MEMBER_EMAILS to the comma-separated emails that may sign in, for example MEMBER_EMAILS=hannes@play-brief.com");
+if (!EMAILS.length) fail("At least one email is needed: yours.");
+
+if (EMAILS.some((e) => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e))) fail(`Not an email: ${EMAILS.join(", ")}`);
+
+console.log(`
+This sets up Cloudflare Access for ${DOMAIN} in account ${ACCOUNT}:
+  - One-time PIN login, if it is not on yet
+  - Policy "${POLICY_NAME}" allowing: ${EMAILS.join(", ")}
+  - Login required for ${DOMAIN}
+  - No login for ${BYPASS_PATHS.map((p) => DOMAIN + p).join(", ")} (Claude uses OAuth there)
+`);
+if (!DRY && !YES) {
+  const go = await ask("Continue? (y/N) ");
+  if (!/^y(es)?$/i.test(go)) fail("Stopped. Nothing was changed.");
+}
+rl?.close();
 
 const base = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/access`;
 

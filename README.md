@@ -103,11 +103,13 @@ Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV
    ```
 
 3. Turn on Cloudflare Zero Trust once in the dashboard (free plan is enough) and pick a team name.
-4. Create the Access apps and the members policy. Run with `--dry-run` first to see the plan:
+4. Create the Access apps and the members policy:
 
    ```bash
-   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=you@play-brief.com npm run setup:access
+   npm run setup:access
    ```
+
+   It asks for the token and your email, shows what it will do and asks before changing anything.
 
    The token needs Account > Access: Apps and Policies > Edit and Access: Organizations, Identity Providers, and Groups > Edit (create it under My Profile > API Tokens > Custom token). A `wrangler login` cannot manage Access. Your own email is enough here: everyone you invite later in Settings > Members is added to the policy automatically.
 
