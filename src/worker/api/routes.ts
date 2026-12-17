@@ -80,6 +80,7 @@ api.get("/me", async (c) => {
     member: c.get("member"),
     members: await members.listMembers(ctx, true),
     devMode: isDev(c.env),
+    accessSync: members.accessSyncConfigured(c.env),
     mcpUrl: c.env.MCP_RESOURCE,
     appUrl: c.env.APP_URL,
     timezone: c.env.TIMEZONE,

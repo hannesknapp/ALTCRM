@@ -162,6 +162,7 @@ function Profile({ member }: { member: Member }) {
 /* ---------- Members ---------- */
 
 function MembersTab({ me, members }: { me: Member; members: Member[] }) {
+  const accessSync = useMe().data?.accessSync ?? false;
   const isOwner = me.role === "owner";
   const { invite, remove } = useMemberActions();
   const [name, setName] = useState("");
@@ -231,7 +232,7 @@ function MembersTab({ me, members }: { me: Member; members: Member[] }) {
       </Section>
 
       {isOwner ? (
-        <Section title="Invite someone" description="They get access through Cloudflare Access and sign in with a one-time PIN sent to this email.">
+        <Section title="Invite someone" description="They sign in with a one-time code sent to this email.">
           <Card className="p-4">
             <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
               <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="sm:w-40" />
@@ -241,13 +242,15 @@ function MembersTab({ me, members }: { me: Member; members: Member[] }) {
               </Button>
             </form>
           </Card>
-          <div className="mt-3 flex items-center gap-2 px-1 text-[12px] text-muted">
-            <span>The Access policy updates on every invite and removal.</span>
-            <button onClick={sync} disabled={syncing} className="inline-flex items-center gap-1 font-medium text-fg-2 hover:text-fg disabled:opacity-50">
-              <RefreshCw className={cn("size-3", syncing && "animate-spin")} />
-              Sync now
-            </button>
-          </div>
+          {accessSync ? (
+            <div className="mt-3 flex items-center gap-2 px-1 text-[12px] text-muted">
+              <span>The Access policy updates on every invite and removal.</span>
+              <button onClick={sync} disabled={syncing} className="inline-flex items-center gap-1 font-medium text-fg-2 hover:text-fg disabled:opacity-50">
+                <RefreshCw className={cn("size-3", syncing && "animate-spin")} />
+                Sync now
+              </button>
+            </div>
+          ) : null}
         </Section>
       ) : (
         <p className="px-1 text-[12.5px] text-muted">Only owners can invite or remove people.</p>

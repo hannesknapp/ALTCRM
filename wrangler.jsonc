@@ -48,7 +48,7 @@
     "TIMEZONE": "Europe/Berlin",
     "DEV_MODE": "false",
     // Filled in by `npm run setup:access` (printed at the end of the script).
-    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_TEAM_DOMAIN": "hannes-fb7.cloudflareaccess.com",
     "ACCESS_AUD": "",
     "ACCESS_POLICY_ID": "",
     "CF_ACCOUNT_ID": "fb7d7aef4c0d1829c6ddad3be673e2fd"

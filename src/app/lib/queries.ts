@@ -37,6 +37,8 @@ export interface MeResponse {
   member: Member;
   members: Member[];
   devMode: boolean;
+  /** Invites are mirrored into a Cloudflare Access policy. Off when Access lets any verified email through and HQ checks membership. */
+  accessSync: boolean;
   mcpUrl: string;
   appUrl: string;
   timezone: string;
@@ -369,9 +371,15 @@ export function useMemberActions() {
   const qc = useQueryClient();
   const done = () => qc.invalidateQueries({ queryKey: ["me"] });
   const invite = useMutation({
-    mutationFn: (v: { name: string; email: string }) => api.post<{ member: Member; access: { synced: boolean; reason?: string } }>("/members", v),
+    mutationFn: (v: { name: string; email: string }) =>
+      api.post<{ member: Member; access: { synced: boolean; configured?: false; reason?: string } }>("/members", v),
     onSuccess: (r) =>
-      r.access.synced ? toast.success(`Invited ${r.member.name}`, { description: "Added to the Access policy. They can sign in now." }) : toast.success(`Invited ${r.member.name}`, { description: r.access.reason }),
+      toast.success(`Invited ${r.member.name}`, {
+        description:
+          r.access.synced || r.access.configured === false
+            ? `They can sign in now with a code sent to ${r.member.email}.`
+            : r.access.reason,
+      }),
     onError: errorToast,
     onSettled: done,
   });

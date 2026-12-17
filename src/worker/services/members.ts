@@ -81,10 +81,13 @@ export async function bootstrapOwner(env: Env, db: Ctx["db"], email: string): Pr
  * Keep the Cloudflare Access policy in step with the members table: the table is the source of
  * truth, the policy's include list is rebuilt from it. Skipped (and reported) when not configured.
  */
-export async function syncAccessPolicy(ctx: Ctx): Promise<{ synced: boolean; reason?: string }> {
+/** Whether invites and removals are mirrored into a Cloudflare Access policy (optional, see docs/decisions.md). */
+export const accessSyncConfigured = (env: Env) => Boolean(env.CF_API_TOKEN && env.CF_ACCOUNT_ID && env.ACCESS_POLICY_ID);
+
+export async function syncAccessPolicy(ctx: Ctx): Promise<{ synced: boolean; configured?: false; reason?: string }> {
   const { CF_API_TOKEN, CF_ACCOUNT_ID, ACCESS_POLICY_ID } = ctx.env;
-  if (!CF_API_TOKEN || !CF_ACCOUNT_ID || !ACCESS_POLICY_ID) {
-    return { synced: false, reason: "Access sync is not configured (CF_API_TOKEN, ACCESS_POLICY_ID)" };
+  if (!accessSyncConfigured(ctx.env)) {
+    return { synced: false, configured: false, reason: "Access sync is not configured (CF_API_TOKEN, ACCESS_POLICY_ID)" };
   }
   const emails = (await listMembers(ctx)).map((m) => m.email);
   const url = `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/access/policies/${ACCESS_POLICY_ID}`;
