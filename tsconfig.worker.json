@@ -14,7 +14,7 @@
     "verbatimModuleSyntax": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["./src/worker/worker-configuration.d.ts", "@cloudflare/vitest-pool-workers"],
+    "types": ["./src/worker/worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"],
     "paths": {
       "@shared/*": ["./src/shared/*"]
     }
