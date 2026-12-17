@@ -24,15 +24,17 @@
     {
       "binding": "DB",
       "database_name": "playbrief_hq",
-      // Replace with the id printed by `wrangler d1 create playbrief_hq` before the first deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "bbcb0fec-75fc-48e4-9db6-1bf5a2adbb4a",
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files", "jurisdiction": "eu" }],
+  // File storage (R2) is not switched on in the Cloudflare account yet. Until it is, HQ runs without
+  // uploads. To turn uploads on: enable R2 in the dashboard, run
+  // `npx wrangler r2 bucket create playbrief-hq-files --jurisdiction eu`, then add back:
+  //   "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files", "jurisdiction": "eu" }],
+  // Local dev and tests already get a local bucket (vite.config.ts, vitest.config.ts).
   "kv_namespaces": [
-    // Replace with the id printed by `wrangler kv namespace create OAUTH_KV`.
-    { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }
+    { "binding": "OAUTH_KV", "id": "d22e42df120b40d0bcdb107826c403d2" }
   ],
   "ai": { "binding": "AI" },
   "durable_objects": {

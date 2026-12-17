@@ -13,8 +13,12 @@ export async function listAttachments(ctx: Ctx, f: { entityType?: string; entity
   return (await ctx.db.select().from(attachments).where(and(...where)).orderBy(desc(attachments.createdAt)).limit(200)) as Attachment[];
 }
 
+/** R2 can be missing until it is switched on in the Cloudflare account (see wrangler.jsonc). */
+const NO_STORAGE = "File storage is not switched on yet. The owner can enable R2 in Cloudflare.";
+
 export async function uploadAttachment(ctx: Ctx, entityType: string, entityId: string, file: File): Promise<Attachment> {
   if (!ATTACHABLE.has(entityType)) throw badInput("Files can be attached to a company, deal or project");
+  if (!ctx.env.FILES) throw badInput(NO_STORAGE);
   await requireActive(ctx, entityType as "company", entityId);
   if (file.size > MAX_BYTES) throw badInput("Files can be at most 25 MB");
   const safeName = file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 160) || "file";
@@ -30,6 +34,7 @@ export async function uploadAttachment(ctx: Ctx, entityType: string, entityId: s
 
 export async function getAttachmentObject(ctx: Ctx, id: string) {
   const a = await requireActive<Attachment>(ctx, "attachment", id, "File");
+  if (!ctx.env.FILES) throw badInput(NO_STORAGE);
   const obj = await ctx.env.FILES.get(a.r2Key);
   if (!obj) throw badInput("The file is missing in storage");
   return { attachment: a, object: obj };

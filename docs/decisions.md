@@ -50,4 +50,7 @@ Non-obvious choices, newest at the bottom of each section. When something in the
 
 ## Deploy
 
+- **First deploy without file storage.** R2 was not enabled in the Cloudflare account, which needs the owner to accept billing in the dashboard. The R2 binding is left out of `wrangler.jsonc` until then and uploads answer with a clear message. Local dev and tests still get a local bucket.
+- **The app was deployed before Access was configured.** Without `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` the Worker rejects every API call (401), so nothing is exposed in between.
+
 - **No automatic deploy from CI.** CI checks typecheck, tests and build. Deploys and production migrations are run by hand (`npm run db:migrate:remote`, `npm run deploy`) after Hannes says go.

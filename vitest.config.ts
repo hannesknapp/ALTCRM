@@ -11,6 +11,7 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.jsonc" },
         remoteBindings: false,
         miniflare: {
+          r2Buckets: ["FILES"],
           bindings: {
             TEST_MIGRATIONS: migrations,
             DEV_MODE: "false",
