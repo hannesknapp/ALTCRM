@@ -29,7 +29,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files", "jurisdiction": "eu" }],
   "kv_namespaces": [
     // Replace with the id printed by `wrangler kv namespace create OAUTH_KV`.
     { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }

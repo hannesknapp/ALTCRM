@@ -23,6 +23,8 @@ Non-obvious choices, newest at the bottom of each section. When something in the
 - **Removing a member archives them.** Their tasks, history and audit entries keep their name. Their Claude connection stops working at once because every tool call checks that the member is active.
 - **Dev seed emails (`@play-brief.com`) are placeholders.** Real emails come from the invite in Settings.
 
+- **D1 and R2 use the EU jurisdiction**, like the other playbrief databases in the account. Client contacts are personal data, so they stay in the EU.
+
 ## Audit log and undo
 
 - **One user action = one root audit entry, side effects are children** (for example a stage change and its timeline entry). Undo reverts the whole group.

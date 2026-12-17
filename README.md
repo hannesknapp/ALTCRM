@@ -90,13 +90,13 @@ Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV
 ## First deploy (one time)
 
 1. Log in: `npx wrangler login`, or set `CLOUDFLARE_API_TOKEN`.
-2. Create the resources and put their ids into `wrangler.jsonc` (`database_id` for D1, `id` for `OAUTH_KV`):
+2. Create the resources (data stays in the EU) and put their ids into `wrangler.jsonc` (`database_id` for D1, `id` for `OAUTH_KV`):
 
    ```bash
-   npx wrangler d1 create playbrief_hq
+   npx wrangler d1 create playbrief_hq --jurisdiction eu
    ```
    ```bash
-   npx wrangler r2 bucket create playbrief-hq-files
+   npx wrangler r2 bucket create playbrief-hq-files --jurisdiction eu
    ```
    ```bash
    npx wrangler kv namespace create OAUTH_KV
@@ -106,8 +106,10 @@ Bindings: `DB` (D1 `playbrief_hq`), `FILES` (R2 `playbrief-hq-files`), `OAUTH_KV
 4. Create the Access apps and the members policy. Run with `--dry-run` first to see the plan:
 
    ```bash
-   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=hannes@play-brief.com,zaid@play-brief.com,raphael@play-brief.com npm run setup:access
+   CLOUDFLARE_API_TOKEN=... MEMBER_EMAILS=you@play-brief.com npm run setup:access
    ```
+
+   The token needs Account > Access: Apps and Policies > Edit and Access: Organizations, Identity Providers, and Groups > Edit (create it under My Profile > API Tokens > Custom token). A `wrangler login` cannot manage Access. Your own email is enough here: everyone you invite later in Settings > Members is added to the policy automatically.
 
    It protects the whole domain with Access and adds a bypass for `/mcp`, `/oauth` and `/.well-known`, which Claude needs (those paths are protected by OAuth in the Worker). Copy the printed `ACCESS_*` values into `wrangler.jsonc`.
 5. Set the secrets:
