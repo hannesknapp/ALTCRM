@@ -121,6 +121,31 @@ test("intro plays when HQ opens, a key skips it, and the tour waits for it", asy
   expect(errors).toEqual([]);
 });
 
+test("a page whose script fails to load reloads itself once", async ({ page }) => {
+  await signIn(page, HANNES);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hannes");
+  const loadMissingScript = () =>
+    page.evaluate(() => {
+      (window as unknown as { marker?: boolean }).marker = true;
+      const s = document.createElement("script");
+      s.type = "module";
+      s.src = `/assets/gone-${Date.now()}.js`;
+      document.body.append(s);
+    });
+
+  // Like a page from before a deploy: the script is gone, so the page reloads.
+  const reloaded = page.waitForEvent("framenavigated");
+  await loadMissingScript();
+  await reloaded;
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hannes");
+  expect(await page.evaluate(() => (window as unknown as { marker?: boolean }).marker)).toBeUndefined();
+
+  // It never loops: a second failure right after a reload does not reload again.
+  await loadMissingScript();
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => (window as unknown as { marker?: boolean }).marker)).toBe(true);
+});
+
 test("first visit shows the welcome tour once", async ({ page, baseURL }) => {
   const errors = collectErrors(page);
   await signIn(page, RAPHAEL, "/settings");
