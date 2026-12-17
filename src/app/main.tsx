@@ -73,7 +73,10 @@ function Gate({ children }: { children: ReactNode }) {
   return <LiveProvider>{children}</LiveProvider>;
 }
 
-createRoot(document.getElementById("root")!).render(
+// Reuse the root across hot reloads in development.
+const rootEl = document.getElementById("root")! as HTMLElement & { __root?: ReturnType<typeof createRoot> };
+rootEl.__root ??= createRoot(rootEl);
+rootEl.__root.render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={350} skipDelayDuration={150}>

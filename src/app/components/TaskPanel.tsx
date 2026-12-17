@@ -15,7 +15,10 @@ import { useToggleTask } from "./TaskRow";
 
 export function TaskPanel({ id, onClose }: { id: string | null; onClose: () => void }) {
   const tasks = useTasks();
-  const task = tasks.data?.find((t) => t.id === id);
+  // Keep showing the last task while the sheet slides out, so it does not flash "archived".
+  const [lastId, setLastId] = useState(id);
+  if (id && id !== lastId) setLastId(id);
+  const task = tasks.data?.find((t) => t.id === (id ?? lastId));
   return (
     <Sheet open={!!id} onOpenChange={(o) => !o && onClose()} title={task?.title ?? "Task"}>
       {task ? <TaskBody task={task} onClose={onClose} /> : <Missing loading={tasks.isLoading} onClose={onClose} />}
