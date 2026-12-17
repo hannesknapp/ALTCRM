@@ -1,0 +1,55 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "playbrief-hq",
+  "account_id": "fb7d7aef4c0d1829c6ddad3be673e2fd",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "hq.play-brief.com", "custom_domain": true }],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/mcp",
+      "/mcp/*",
+      "/authorize",
+      "/oauth/*",
+      "/.well-known/*",
+      "/dev/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "playbrief_hq",
+      // Replace with the id printed by `wrangler d1 create playbrief_hq` before the first deploy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files" }],
+  "kv_namespaces": [
+    // Replace with the id printed by `wrangler kv namespace create OAUTH_KV`.
+    { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }
+  ],
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workspace"] }],
+  "triggers": { "crons": ["0 * * * *"] },
+  "vars": {
+    "APP_URL": "https://hq.play-brief.com",
+    "MCP_RESOURCE": "https://hq.play-brief.com/mcp",
+    "TIMEZONE": "Europe/Berlin",
+    "DEV_MODE": "false",
+    // Filled in by `npm run setup:access` (printed at the end of the script).
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ACCESS_POLICY_ID": "",
+    "CF_ACCOUNT_ID": "fb7d7aef4c0d1829c6ddad3be673e2fd"
+  },
+  "observability": { "enabled": true }
+}
