@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { toast } from "sonner";
-import { Bell, Check, Copy, RefreshCw, Sparkles, Terminal, User, UserMinus, Users } from "lucide-react";
+import { Bell, Check, Compass, Copy, RefreshCw, Sparkles, Terminal, User, UserMinus, Users } from "lucide-react";
 import { MEMBER_COLORS, NOTIFICATION_LABELS, NOTIFICATION_TYPES, type Member, type NotificationType } from "@shared/types";
 import { api } from "@/lib/api";
 import { cn, ago } from "@/lib/utils";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { useAudit, useMe, useMemberActions } from "@/lib/queries";
 import { PageHeader } from "@/components/AppShell";
+import { startTour } from "@/components/WelcomeTour";
 import { Avatar, Card, ClaudeMark, Pill, Segmented } from "@/components/ui/misc";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,16 @@ function Profile({ member }: { member: Member }) {
                 { value: "dark", label: "Dark" },
               ]}
             />
+          </Row>
+        </Card>
+      </Section>
+      <Section title="Getting started">
+        <Card className="px-4">
+          <Row label="Welcome tour" hint="A one-minute walk through HQ.">
+            <Button size="sm" onClick={startTour}>
+              <Compass />
+              Take the tour
+            </Button>
           </Row>
         </Card>
       </Section>

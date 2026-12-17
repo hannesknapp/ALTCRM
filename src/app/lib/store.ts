@@ -5,9 +5,13 @@ import type { TaskCreate } from "@shared/schemas";
 interface UiState {
   quickAdd: { open: boolean; defaults?: Partial<TaskCreate> };
   palette: boolean;
+  /** The welcome tour is showing. */
+  tour: boolean;
+  /** Page the current tour step is about, highlighted in the sidebar. */
+  tourRoute: string | null;
 }
 
-let state: UiState = { quickAdd: { open: false }, palette: false };
+let state: UiState = { quickAdd: { open: false }, palette: false, tour: false, tourRoute: null };
 const listeners = new Set<() => void>();
 
 export const ui = {

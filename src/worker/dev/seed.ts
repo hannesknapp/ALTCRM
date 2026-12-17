@@ -37,7 +37,7 @@ export async function seedDev(env: Env) {
     role: m.role,
     color: MEMBER_COLORS[i],
     avatarUrl: null,
-    prefs: {},
+    prefs: { tourDone: true }, // the welcome tour would cover sample screens; replay it from the profile menu
   }));
   await db.insert(schema.members).values(ms);
   const [hannes, zaid, raphael] = ms;

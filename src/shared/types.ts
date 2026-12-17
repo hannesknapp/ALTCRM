@@ -48,6 +48,8 @@ export interface MemberPrefs {
   browserNotifications?: boolean;
   /** Notification types the member muted. */
   muted?: NotificationType[];
+  /** The member finished or skipped the welcome tour. */
+  tourDone?: boolean;
 }
 
 export interface Member extends Base {

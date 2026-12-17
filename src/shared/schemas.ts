@@ -156,6 +156,7 @@ export const profileUpdate = z.object({
       theme: z.enum(["system", "light", "dark"]).optional(),
       browserNotifications: z.boolean().optional(),
       muted: z.array(z.enum(NOTIFICATION_TYPES)).optional(),
+      tourDone: z.boolean().optional(),
     })
     .optional(),
 });

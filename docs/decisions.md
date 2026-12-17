@@ -47,6 +47,7 @@ Non-obvious choices, newest at the bottom of each section. When something in the
 - **Attachments up to 25 MB** on companies, deals and projects. Text files are read directly; PDF and DOCX go through Workers AI `toMarkdown`.
 - **Content calendar puts the Unscheduled list below the calendar under 1280px** so the week always fits.
 - **Copy uses `|` as separator and no em dashes**, as the brief asks.
+- **Welcome tour is a card in the corner, not spotlights.** On a member's first visit a seven-step card walks through Home, Tasks, Pipeline, Clients, AI activity and search while the app moves to each real page behind it. Spotlight tours break when layouts change and cover what they explain. Finishing or skipping sets `prefs.tourDone`; it can be replayed from the profile menu or Settings > Profile. Dev seed members start with the tour done so sample screens and tests stay uncovered.
 
 ## Deploy
 

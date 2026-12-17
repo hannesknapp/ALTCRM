@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const HANNES = "hannes@play-brief.com";
 const ZAID = "zaid@play-brief.com";
+const RAPHAEL = "raphael@play-brief.com";
 
 async function signIn(page: Page, email: string, next = "/") {
   await page.goto(`/dev/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
@@ -73,6 +74,38 @@ test("changes show up live in another browser within 2 seconds", async ({ browse
   await expect(pb.getByText(title)).toBeVisible({ timeout: 2_000 });
   await a.close();
   await b.close();
+});
+
+test("first visit shows the welcome tour once", async ({ page, baseURL }) => {
+  const errors = collectErrors(page);
+  await signIn(page, RAPHAEL, "/settings");
+  const reset = await page.request.patch("/api/me", { data: { prefs: { tourDone: false } }, headers: { Origin: baseURL! } });
+  expect(reset.ok()).toBeTruthy();
+  await page.reload();
+
+  const tour = page.getByRole("region", { name: "Welcome tour" });
+  await expect(tour).toContainText("Welcome to HQ, Raphael");
+  await tour.getByRole("button", { name: "Start tour" }).click();
+  for (const [path, title] of [
+    ["/", "Your day at a glance"],
+    ["/tasks", "Add a task from anywhere"],
+    ["/pipeline", "Deals move left to right"],
+    ["/clients", "One page per client"],
+    ["/ai", "Claude is on the team"],
+  ] as const) {
+    await expect(page, title).toHaveURL(new RegExp(`${path}$`));
+    await expect(tour).toContainText(title);
+    await tour.getByRole("button", { name: "Next" }).click();
+  }
+  await expect(tour).toContainText("Find anything, fast");
+  await tour.getByRole("button", { name: "Done" }).click();
+  await expect(tour).toBeHidden();
+
+  // Finished is remembered: no tour on the next visit.
+  await page.reload();
+  await page.waitForTimeout(1_200);
+  await expect(tour).toBeHidden();
+  expect(errors).toEqual([]);
 });
 
 test("works on a phone", async ({ browser }) => {

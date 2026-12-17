@@ -13,6 +13,7 @@ import {
   Search,
   Settings,
   Sparkles,
+  Compass,
   Moon,
   Sun,
   Monitor,
@@ -22,7 +23,7 @@ import {
 import { isOpenTask, isOpenDeal } from "@shared/overview";
 import { appPath } from "@shared/types";
 import { cn, ago, modKey } from "@/lib/utils";
-import { ui } from "@/lib/store";
+import { ui, useUi } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useGlobalHotkeys } from "@/lib/hotkeys";
 import { applyTheme, type Theme } from "@/lib/theme";
@@ -33,6 +34,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Pop
 import { CommandPalette } from "./CommandPalette";
 import { QuickAdd } from "./QuickAdd";
 import { EntityPanels } from "./EntityPanels";
+import { WelcomeTour, startTour } from "./WelcomeTour";
 
 
 const NAV = [
@@ -60,6 +62,7 @@ export function AppShell() {
       <CommandPalette />
       <QuickAdd />
       <EntityPanels />
+      <WelcomeTour />
     </div>
   );
 }
@@ -81,6 +84,7 @@ function useCounts() {
 
 function Sidebar() {
   const counts = useCounts();
+  const tourRoute = useUi((s) => s.tourRoute);
   return (
     <aside className="hidden w-[232px] shrink-0 flex-col border-r border-line bg-sidebar md:flex">
       <div className="flex h-14 items-center gap-2 px-4">
@@ -131,6 +135,12 @@ function Sidebar() {
                   <span className={cn("tnum text-[11.5px]", counts.myOverdue ? "font-semibold text-danger-ink" : "text-faint")}>{counts.myOpen}</span>
                 ) : null}
                 {n.to === "/pipeline" && counts.openDeals ? <span className="tnum text-[11.5px] text-faint">{counts.openDeals}</span> : null}
+                {tourRoute === n.to ? (
+                  <span className="relative flex size-2" aria-hidden>
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent-ink opacity-50" />
+                    <span className="relative inline-flex size-2 rounded-full bg-accent-ink" />
+                  </span>
+                ) : null}
                 <span className="hidden text-[10.5px] text-faint group-hover:inline">G {n.key}</span>
               </>
             )}
@@ -221,6 +231,10 @@ function UserMenu() {
         <MenuItem onSelect={() => navigate("/settings")}>
           <UserRound />
           Profile and settings
+        </MenuItem>
+        <MenuItem onSelect={startTour}>
+          <Compass />
+          Take the tour
         </MenuItem>
         {me.devMode ? (
           <>
