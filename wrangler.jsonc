@@ -1,0 +1,57 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "playbrief-hq",
+  "account_id": "fb7d7aef4c0d1829c6ddad3be673e2fd",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "hq.play-brief.com", "custom_domain": true }],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/mcp",
+      "/mcp/*",
+      "/authorize",
+      "/oauth/*",
+      "/.well-known/*",
+      "/dev/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "playbrief_hq",
+      "database_id": "bbcb0fec-75fc-48e4-9db6-1bf5a2adbb4a",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // File storage (R2) is not switched on in the Cloudflare account yet. Until it is, HQ runs without
+  // uploads. To turn uploads on: enable R2 in the dashboard, run
+  // `npx wrangler r2 bucket create playbrief-hq-files --jurisdiction eu`, then add back:
+  //   "r2_buckets": [{ "binding": "FILES", "bucket_name": "playbrief-hq-files", "jurisdiction": "eu" }],
+  // Local dev and tests already get a local bucket (vite.config.ts, vitest.config.ts).
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "d22e42df120b40d0bcdb107826c403d2" }
+  ],
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workspace"] }],
+  "triggers": { "crons": ["0 * * * *"] },
+  "vars": {
+    "APP_URL": "https://hq.play-brief.com",
+    "MCP_RESOURCE": "https://hq.play-brief.com/mcp",
+    "TIMEZONE": "Europe/Berlin",
+    "DEV_MODE": "false",
+    // Filled in by `npm run setup:access` (printed at the end of the script).
+    "ACCESS_TEAM_DOMAIN": "hannes-fb7.cloudflareaccess.com",
+    "ACCESS_AUD": "2a59e3ecc669217c4f18b51b1491f82aa154e9e90563a5e412bde7ccae31e50e",
+    "ACCESS_POLICY_ID": "",
+    "CF_ACCOUNT_ID": "fb7d7aef4c0d1829c6ddad3be673e2fd"
+  },
+  "observability": { "enabled": true }
+}
