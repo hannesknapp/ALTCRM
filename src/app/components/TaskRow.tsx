@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Building2, Briefcase, Flag, Repeat } from "lucide-react";
 import type { Task } from "@shared/types";
 import { cn, dueLabel, isOverdue, ago } from "@/lib/utils";
-import { useCompanies, useMembers, useProjects, useTaskActions } from "@/lib/queries";
+import { rowKey, useCompanies, useMembers, useProjects, useTaskActions } from "@/lib/queries";
 import { TaskCheck } from "./ui/task-check";
 import { Avatar } from "./ui/misc";
 import { Tip } from "./ui/overlay";
@@ -132,7 +132,7 @@ export function TaskList({ tasks, ...rowProps }: { tasks: Task[] } & Omit<Parame
       <AnimatePresence initial={false}>
         {tasks.map((t) => (
           <motion.div
-            key={t.id}
+            key={rowKey(t.id)}
             layout="position"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}

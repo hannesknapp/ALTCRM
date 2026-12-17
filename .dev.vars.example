@@ -4,7 +4,5 @@ APP_URL=http://localhost:5188
 MCP_RESOURCE=http://localhost:5188/mcp
 # Email that becomes the owner on first login (production: wrangler secret put OWNER_EMAIL)
 OWNER_EMAIL=hannes@play-brief.com
-# 32+ random characters, signs remembered OAuth consent
-CONSENT_SECRET=dev-only-consent-secret-change-me-0123456789
 # Cloudflare API token with Access edit rights. Empty locally: invites skip the Access sync.
 CF_API_TOKEN=

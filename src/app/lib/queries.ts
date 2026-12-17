@@ -174,6 +174,14 @@ function useOptimistic<TVars, TRes>(opts: {
 
 /* ---------- Tasks ---------- */
 
+/**
+ * A created task first shows with a temporary id. When the server answers, the real task takes its
+ * place under the same React key, so the row does not fade out and back in.
+ */
+const tempIds = new WeakMap<object, string>();
+const rowKeys = new Map<string, string>();
+export const rowKey = (id: string) => rowKeys.get(id) ?? id;
+
 export function useTaskActions() {
   const qc = useQueryClient();
   const me = useMe().data?.member;
@@ -201,7 +209,14 @@ export function useTaskActions() {
         completedBy: null,
         recurrence: v.recurrence ?? null,
       };
+      tempIds.set(v as object, temp.id);
       qc.setQueryData<Task[]>(["tasks"], (old) => [...(old ?? []), temp]);
+    },
+    success: (res, v) => {
+      const tmp = tempIds.get(v as object);
+      if (!tmp) return;
+      rowKeys.set(res.id, tmp);
+      qc.setQueryData<Task[]>(["tasks"], (old) => old?.map((t) => (t.id === tmp ? res : t)));
     },
   });
   const update = useOptimistic<{ id: string; patch: TaskUpdate }, Task>({
@@ -224,7 +239,6 @@ export function useTaskActions() {
     fn: (id) => api.post<Task>(`/tasks/${id}/archive`),
     apply: (qc, id) => qc.setQueryData<Task[]>(["tasks"], (old) => old?.filter((t) => t.id !== id)),
   });
-  void qc;
   return { create, update, complete, reopen, archive };
 }
 

@@ -5,7 +5,7 @@ import { Briefcase, Building2, CheckCircle2, ChevronDown, Columns3, Flag, List, 
 import type { Task, TaskStatus } from "@shared/types";
 import { cn, dueLabel, isOverdue, today } from "@/lib/utils";
 import { ui } from "@/lib/store";
-import { useActiveMembers, useCompanies, useMe, useProjects, useTaskActions, useTasks } from "@/lib/queries";
+import { rowKey, useActiveMembers, useCompanies, useMe, useProjects, useTaskActions, useTasks } from "@/lib/queries";
 import { PageHeader } from "@/components/AppShell";
 import { TaskList, useOpenTask, useToggleTask } from "@/components/TaskRow";
 import { Combo, type ComboOption } from "@/components/ui/combo";
@@ -318,7 +318,7 @@ function Column({ status, label, tasks }: { status: TaskStatus; label: string; t
       </div>
       <div className="mt-1 flex min-h-24 flex-col gap-1.5">
         {shown.map((t) => (
-          <DraggableCard key={t.id} task={t} />
+          <DraggableCard key={rowKey(t.id)} task={t} />
         ))}
         {!tasks.length ? <p className="px-2 py-6 text-center text-[12.5px] text-faint">Drop tasks here</p> : null}
       </div>

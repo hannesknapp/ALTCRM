@@ -1,4 +1,4 @@
-import * as chrono from "chrono-node";
+import * as chrono from "chrono-node/en";
 import { localToday } from "@shared/dates";
 import type { Member } from "@shared/types";
 

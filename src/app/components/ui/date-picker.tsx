@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import * as chrono from "chrono-node";
+import * as chrono from "chrono-node/en";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays, daysInMonth, localToday, weekday } from "@shared/dates";
 import { cn, dueLabel } from "@/lib/utils";

@@ -1,0 +1,92 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const HANNES = "hannes@play-brief.com";
+const ZAID = "zaid@play-brief.com";
+
+async function signIn(page: Page, email: string, next = "/") {
+  await page.goto(`/dev/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
+}
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  return errors;
+}
+
+test.beforeAll(async ({ request }) => {
+  const res = await request.post("/dev/seed");
+  expect(res.ok()).toBeTruthy();
+});
+
+test("home shows the day at a glance", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, HANNES);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hannes");
+  await expect(page.getByText("Pipeline", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("AI activity").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("every screen renders without errors", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, HANNES);
+  for (const [path, text] of [
+    ["/tasks", "Overdue"],
+    ["/pipeline", "Call booked"],
+    ["/clients", "Storck"],
+    ["/projects", "Alpenmilch recruiting game"],
+    ["/content", "Unscheduled"],
+    ["/ai", "Everything Claude did"],
+    ["/settings/claude", "/mcp"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(text).first(), path).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("quick add parses natural language", async ({ page }) => {
+  await signIn(page, HANNES, "/tasks");
+  await expect(page.getByText("Overdue").first()).toBeVisible();
+  await page.keyboard.press("c");
+  await page.keyboard.type("Smoke test deck friday @Zaid #Storck !high");
+  await page.keyboard.press("Enter");
+  const row = page.getByRole("button", { name: /Smoke test deck/ });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("Storck");
+});
+
+test("changes show up live in another browser within 2 seconds", async ({ browser, baseURL }) => {
+  const a = await browser.newContext();
+  const b = await browser.newContext();
+  const pa = await a.newPage();
+  const pb = await b.newPage();
+  await signIn(pa, HANNES, "/");
+  await signIn(pb, ZAID, "/tasks");
+  await expect(pb.getByText("Overdue").first()).toBeVisible();
+  await pb.waitForTimeout(500); // let the live socket connect
+
+  const title = `Live sync check ${Date.now()}`;
+  const res = await pa.request.post("/api/tasks", { data: { title, ownerId: "Zaid" }, headers: { Origin: baseURL! } });
+  expect(res.ok()).toBeTruthy();
+  await expect(pb.getByText(title)).toBeVisible({ timeout: 2_000 });
+  await a.close();
+  await b.close();
+});
+
+test("works on a phone", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = collectErrors(page);
+  await signIn(page, HANNES, "/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hannes");
+  await page.goto("/tasks");
+  await expect(page.getByText("Overdue").first()).toBeVisible();
+  await page.goto("/pipeline");
+  await expect(page.getByText("Lead").first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
